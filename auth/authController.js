@@ -94,7 +94,7 @@ router.get('/tablesdata', async (req, res) => {
             audioType: song.audioType,
 
             // Use deployed backend URL
-            audioUrl: `https://audiobackend-th1j.onrender.com/auth/song/${song._id}`
+            audioUrl: `https://audiobackend-jfe3.onrender.com/auth/song/${song._id}`
         }));
 
         res.status(200).json(songs);
