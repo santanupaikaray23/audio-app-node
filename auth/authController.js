@@ -76,13 +76,14 @@ router.get('/health',(req,res)=>{
     res.status(200).send('Health Check')
 })
 
+
 router.get('/tablesdata', async (req, res) => {
     try {
         const result = await db.collection('songs')
             .find({})
             .project({
                 audioName: 1,
-                audioType: 1,
+                audioType: 1
             })
             .limit(20)
             .toArray();
@@ -91,19 +92,22 @@ router.get('/tablesdata', async (req, res) => {
             _id: song._id,
             audioName: song.audioName,
             audioType: song.audioType,
+
+            // Use deployed backend URL
             audioUrl: `https://audiobackend-4s5a.onrender.com/auth/song/${song._id}`
         }));
 
-        res.json(songs);
+        res.status(200).json(songs);
 
     } catch (error) {
-        console.error(error);
+        console.error('Fetching songs error:', error);
 
         res.status(500).json({
             message: error.message
         });
     }
 });
+
 //Insert
 router.post('/addSong', upload.single('audio'), async (req, res) => {
     try {
