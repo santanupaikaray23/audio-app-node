@@ -91,7 +91,7 @@ router.get('/tablesdata', async (req, res) => {
             _id: song._id,
             audioName: song.audioName,
             audioType: song.audioType,
-            audioUrl: `http://localhost:5000/auth/song/${song._id}`
+            audioUrl: `https://audiobackend-de7h.onrender.com/auth/song/${song._id}`
         }));
 
         res.json(songs);
