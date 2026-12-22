@@ -85,7 +85,7 @@ router.get('/tablesdata', async (req, res) => {
                 audioName: 1,
                 audioType: 1
             })
-            .limit(20)
+            .limit(100)
             .toArray();
 
         const songs = result.map(song => ({
