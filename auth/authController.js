@@ -338,7 +338,7 @@ router.post("/login", async (req, res) => {
     if (user.is_blocked === "true") {
       return res.status(400).send({
         auth: false,
-        message: "You have blocked by admin, Please Make Payment First !",
+        message: "You have blocked by admin, Please Contact Us, Phone : 8917310896 ",
       });
     }
 
