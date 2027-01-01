@@ -11,19 +11,8 @@ const RESET_PASSWORD_SECRET = 'secret_key';
 const storage = multer.memoryStorage();
 const mongoose = require('mongoose');
 const db = mongoose.connection;
-// router.use(bodyParser.urlencoded({extended:true}));
-// router.use(bodyParser.json())
+const authMiddleware = require("../middleware/authMiddleware");
 
-// const fileFilter = (req, file, cb) => {
-//     const allowedTypes = ["image/jpeg", "image/png"];
-//     if (allowedTypes.includes(file.mimetype)) {
-//         cb(null, true);
-//     } else {
-//         const error = new Error("Only .jpg and .png formats are allowed!");
-//         error.status = 400; 
-//         cb(error, false);
-//     }
-// };
 const fileFilter = (req, file, cb) => {
 
     const allowedTypes = [
@@ -108,7 +97,7 @@ router.get('/tablesdata', async (req, res) => {
     }
 });
 
-//Insert
+
 router.post('/addSong', upload.single('audio'), async (req, res) => {
     try {
         console.log("Body:", req.body);
@@ -213,41 +202,67 @@ router.get('/song/:id', async (req, res) => {
     }
 });
 
-router.get("/users", async(req, res) => {
+router.get("/users", authMiddleware, async (req, res) => {
     try {
-        const users = await User.find();
+        const users = await User.find()
+            .select("-password");
+
         res.json({
             success: true,
             count: users.length,
-            data: users,
+            data: users
         });
+
     } catch (err) {
         console.error("Error fetching users:", err);
-        res.status(500).json({ error: err.message });
+
+        res.status(500).json({
+            error: err.message
+        });
     }
 });
 
-router.put("/blockUser/:id", async(req, res) => {
+router.put("/blockUser/:id", authMiddleware, async (req, res) => {
     try {
         const id = req.params.id;
+
         const existingUser = await User.findById(id);
 
         if (!existingUser) {
-            return res.status(404).json({ message: "No user found with that ID" });
+            return res.status(404).json({
+                success: false,
+                message: "No user found with that ID"
+            });
         }
 
         const updatedUser = await User.findByIdAndUpdate(
-            id, { $set: { is_blocked: true, status: "blocked" } }, { new: true }
+            id,
+            {
+                $set: {
+                    is_blocked: true,
+                    status: "blocked"
+                }
+            },
+            { new: true }
         );
 
-        res.json({ success: true, data: updatedUser });
+        return res.status(200).json({
+            success: true,
+            message: "User blocked successfully. User will be logged out automatically.",
+            data: updatedUser
+        });
+
     } catch (err) {
-        console.error("Error deactivating user:", err);
-        res.status(500).json({ error: err.message });
+        console.error("Error blocking user:", err);
+
+        return res.status(500).json({
+            success: false,
+            error: err.message
+        });
     }
 });
 
-router.put("/unblockUser/:id", async(req, res) => {
+router.put("/unblockUser/:id", authMiddleware, async(req, res) => {
     try {
         const id = req.params.id;
         const existingUser = await User.findById(id);
@@ -351,11 +366,17 @@ router.post("/login", async (req, res) => {
       });
     }
 
-    const token = jwt.sign(
-      { id: user._id, role: user.role },
-      config.secret, 
-      { expiresIn: 86400 }
-    );
+   const token = jwt.sign(
+  {
+    id: user._id,
+    email: user.email,
+    role: user.role
+  },
+  process.env.JWT_SECRET,
+  {
+    expiresIn: '40s'
+  }
+);
 
     return res.status(200).send({
       auth: true,
@@ -376,84 +397,29 @@ router.post("/login", async (req, res) => {
 });
 
 router.post("/logout", (req, res) => {
+
     const token = req.headers["x-access-token"] || req.body.token;
+
     if (token) {
         tokenBlacklist.push(token);
+
+        console.log("Token blacklisted:", token);
+    } else {
+        console.log("No token received during logout");
     }
-    res.status(200).send({ auth: false, token: "Logged out" });
+
+    res.status(200).send({
+        auth: false,
+        message: "Logged out successfully"
+    });
+
 });
 
-//profile
-router.get('/userInfo',(req,res) => {
-    var token = req.headers ['x-access-token'];
-    if(!token) return res.send({auth:false,token:'No Token Provided'});
-    jwt.verify(token,config.secret,(err,user)=>{
-        if(err) return res.send({auth:false,token:'Invalid Token'});
-        User.findById(user.id,(err,result)=>{
-            res.send(result)
-        })
-    })
-
-})
-
-router.post('/forgotpassword', async (req, res) => {
-    const { email } = req.body;
-
-    try {
-        // Check if the user exists
-        const user = await User.findOne({ email });
-        if (!user) return res.status(404).send('User not found');
-
-        // Generate a reset token (valid for 1 hour)
-        const resetToken = jwt.sign({ id: user._id }, RESET_PASSWORD_SECRET, { expiresIn: '1h' });
-
-        // Send email with reset link
-        const transporter = nodemailer.createTransport({
-            service: 'gmail', // Replace with your email service
-            auth: {
-                user: 'santanupaikaray1996@gmail.com',
-                pass: 'nkts worg nitr cjom', 
-            },
-        });
-
-        const resetLink = `http://localhost:4200/resetpassword?token=${resetToken}`;
-        const mailOptions = {
-            from: 'santanupaikaray1996@gmail.com',
-            to: email,
-            subject: 'Password Reset',
-            text: `Click on this link to reset your password: ${resetLink}`,
-        };
-
-        await transporter.sendMail(mailOptions);
-
-        res.status(200).json({ message:'Password reset email sent successfully'});
-    } catch (err) {
-        console.error(err);
-        res.status(500).json({message:'Internal Server Error'});
-    }
+router.get("/userInfo", authMiddleware, (req, res) => {
+    res.status(200).json({
+        success: true,
+        user: req.user
+    });
 });
-
-router.post('/resetpassword', async (req, res) => {
-    const { token, newPassword } = req.body;
-
-    try {
-        const decoded = jwt.verify(token, RESET_PASSWORD_SECRET);
-        const user = await User.findById(decoded.id);
-        if (!user) return res.status(404).json({ message: 'User not found' });
-
-        // Hash the new password and save it
-        user.password = bcrypt.hashSync(newPassword, 8);
-        await user.save();
-
-        res.status(200).json({ message: 'Password reset successful' });
-    } catch (err) {
-        console.error(err);
-        if (err.name === 'TokenExpiredError') {
-            return res.status(400).json({ message: 'Reset token has expired' });
-        }
-        res.status(400).json({ message: 'Invalid token' });
-    }
-});
-
 
 module.exports = router
