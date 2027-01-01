@@ -365,13 +365,11 @@ router.post("/login", async (req, res) => {
         message: "Invalid password",
       });
     }
-
-    const token = jwt.sign(
+ const token = jwt.sign(
   { id: user._id, role: user.role },
   config.JWT_SECRET,
   { expiresIn: '1d' }
 );
-
     return res.status(200).send({
       auth: true,
       token,

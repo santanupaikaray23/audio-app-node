@@ -1,9 +1,9 @@
+require('dotenv').config();
 const express = require('express');
 const app = express()
 const db = require('./db')
 const port = process.env.PORT || 5000;
 const cors = require ('cors');
-require('dotenv').config();
 app.use(cors());
 const AuthController = require ('./auth/authController');
 app.use('/auth',AuthController);
