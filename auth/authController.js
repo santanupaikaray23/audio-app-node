@@ -367,10 +367,10 @@ router.post("/login", async (req, res) => {
     }
 
     const token = jwt.sign(
-      { id: user._id, role: user.role },
-      config.secret, 
-      { expiresIn: 86400 }
-    );
+  { id: user._id, role: user.role },
+  config.JWT_SECRET,
+  { expiresIn: '1d' }
+);
 
     return res.status(200).send({
       auth: true,
