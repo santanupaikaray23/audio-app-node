@@ -83,7 +83,7 @@ router.get('/tablesdata', async (req, res) => {
             audioType: song.audioType,
 
             // Use deployed backend URL
-            audioUrl: `https://audiobackend-jfe3.onrender.com/auth/song/${song._id}`
+            audioUrl: ` https://backendaudio-gdnv.onrender.com/auth/song/${song._id}`
         }));
 
         res.status(200).json(songs);
@@ -366,17 +366,11 @@ router.post("/login", async (req, res) => {
       });
     }
 
-   const token = jwt.sign(
-  {
-    id: user._id,
-    email: user.email,
-    role: user.role
-  },
-  process.env.JWT_SECRET,
-  {
-    expiresIn: '40s'
-  }
-);
+    const token = jwt.sign(
+      { id: user._id, role: user.role },
+      config.secret, 
+      { expiresIn: 86400 }
+    );
 
     return res.status(200).send({
       auth: true,

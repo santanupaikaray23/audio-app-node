@@ -1,20 +1,21 @@
 const jwt = require('jsonwebtoken');
-const User = require("../auth/userSchema"); 
+const User = require("../auth/userSchema");
 const config = require("../config");
-
 
 const verifyToken = async (req, res, next) => {
   try {
-    const token = req.headers.authorization?.split(' ')[1];
+    const authHeader = req.headers.authorization;
 
-    if (!token) {
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
       return res.status(401).json({
         auth: false,
         message: 'No token provided'
       });
     }
 
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    const token = authHeader.split(' ')[1];
+
+    const decoded = jwt.verify(token, config.JWT_SECRET);
 
     const user = await User.findById(decoded.id);
 
@@ -25,7 +26,7 @@ const verifyToken = async (req, res, next) => {
       });
     }
 
-    if (user.is_blocked === 'true' || user.is_blocked === true) {
+    if (user.is_blocked === true || user.is_blocked === 'true') {
       return res.status(403).json({
         auth: false,
         blocked: true,
@@ -37,6 +38,8 @@ const verifyToken = async (req, res, next) => {
     next();
 
   } catch (error) {
+    console.error("JWT Error:", error.message);
+
     return res.status(401).json({
       auth: false,
       message: 'Invalid or expired token'
