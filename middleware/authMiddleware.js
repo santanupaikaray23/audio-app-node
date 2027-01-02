@@ -1,50 +1,29 @@
-const jwt = require('jsonwebtoken');
-const User = require("../auth/userSchema");
+const jwt = require("jsonwebtoken");
+const User = require("../auth/userSchema"); 
 const config = require("../config");
 
-const verifyToken = async (req, res, next) => {
+async function authMiddleware(req, res, next) {
   try {
-    const authHeader = req.headers.authorization;
+    const authHeader = req.headers["authorization"];
+    const token = authHeader && authHeader.split(" ")[1]; 
 
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
-      return res.status(401).json({
-        auth: false,
-        message: 'No token provided'
-      });
+    if (!token) {
+      return res.status(401).json({ message: "No token provided" });
     }
 
-    const token = authHeader.split(' ')[1];
-
-    const decoded = jwt.verify(token, config.JWT_SECRET);
-
-    const user = await User.findById(decoded.id);
+    const decoded = jwt.verify(token, config.secret); 
+    const user = await User.findById(decoded.id).select("_id email role");
 
     if (!user) {
-      return res.status(401).json({
-        auth: false,
-        message: 'User not found'
-      });
+      return res.status(401).json({ message: "Invalid user" });
     }
 
-    if (user.is_blocked === true || user.is_blocked === 'true') {
-      return res.status(403).json({
-        auth: false,
-        blocked: true,
-        message: 'Your account has been blocked by admin.'
-      });
-    }
-
-    req.user = user;
+    req.user = user; 
     next();
-
-  } catch (error) {
-    console.error("JWT Error:", error.message);
-
-    return res.status(401).json({
-      auth: false,
-      message: 'Invalid or expired token'
-    });
+  } catch (err) {
+    console.error("Auth error:", err.message);
+    return res.status(401).json({ message: "Unauthorized" });
   }
-};
+}
 
-module.exports = verifyToken;
+module.exports = authMiddleware;
